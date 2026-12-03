@@ -7,6 +7,14 @@
 
 import CoreLocation
 
+struct FakeLocationProvider: LocationProviderProtocol {
+    let location = AsyncStream<CLLocation> { continuation in }
+}
+
+protocol LocationProviderProtocol  {
+    var location: AsyncStream<CLLocation> { get }
+}
+
 /// Directly receives location-related events from a location manager and handles updating user's location status accordingly
 @Observable
 class LocationProvider: NSObject, CLLocationManagerDelegate {

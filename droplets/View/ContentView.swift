@@ -11,7 +11,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State
-    var viewModel = ViewModel(weatherService: WeatherService())
+    var viewModel = ViewModel(location: FakeLocationProvider(), weatherService: FakeWeatherService())
 
     var body: some View {
         NavigationStack {
@@ -37,9 +37,14 @@ struct ContainerView: View {
             )
         } else {
             mainContent
-                .task(id: viewModel.location.coordinates) {
-                    await viewModel.fetchWeather()
+                .task {
+                    for await location in viewModel.location.location {
+                        print(location)
+                    }
                 }
+//                .task(id: viewModel.location.coordinates) {
+//                    await viewModel.fetchWeather()
+//                }
         }
     }
     
@@ -72,9 +77,9 @@ extension ContentView {
         let completer = MKLocalSearchCompleter()
         var viewState: ViewState?
         
-        let location = LocationProvider()
-        let weatherService: WeatherServiceProtocol
-        
+        let location: any LocationProviderProtocol // existential any
+        let weatherService: any WeatherServiceProtocol
+
         var suggestedCities: [MKLocalSearchCompletion] = []
         var searchText = "" {
             didSet {
@@ -82,7 +87,8 @@ extension ContentView {
             }
         }
         
-        init(weatherService: WeatherServiceProtocol) {
+        init(location: some LocationProviderProtocol, weatherService: some WeatherServiceProtocol) {
+            self.location = location
             self.weatherService = weatherService
             
             super.init()
@@ -103,7 +109,7 @@ extension ContentView {
                     for item in response.mapItems {
                         if let _ = item.name,
                            let location = item.placemark.location {
-                            self.location.coordinates = location // what
+                            self.location.coordinates = location.coordinate // what
                         }
                     }
                 }
